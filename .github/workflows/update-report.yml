@@ -12,10 +12,10 @@ jobs:
       contents: write
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -25,9 +25,19 @@ jobs:
       - name: Run script
         run: python app.py
 
+      - name: Validate CSV has data rows
+        run: |
+          test -s users_report.csv
+          line_count=$(wc -l < users_report.csv)
+          echo "Total lines in users_report.csv: $line_count"
+          if [ "$line_count" -lt 2 ]; then
+            echo "Validation failed: users_report.csv has no data rows."
+            exit 1
+          fi
+
       - name: Commit updated CSV
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add users_report.csv
-          git diff --staged --quiet || (git commit -m "Update users_report.csv" && git push)
+          git diff --staged --quiet || (git commit -m "Update users_report.csv" && git push origin HEAD)
